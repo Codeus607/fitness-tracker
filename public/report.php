@@ -112,8 +112,8 @@ foreach ($sessions as $ex => $list) {
     $stalled[$ex] = ['best' => $best, 'recent' => $top];
 }
 
-// program: workouts per week planned (days of the first program), and days not done this month
-$programs = programs();
+// program: workouts per week planned (days of the first active program), and days not done this month
+$programs = array_values(array_filter(programs(), fn($p) => !$p['archived']));
 $plan = $programs[0] ?? null;
 $daysInMonth = (int)date('t', strtotime("$month-01"));
 $perWeek = $cur['workouts'] / ($daysInMonth / 7);

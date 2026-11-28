@@ -4,6 +4,7 @@
 - Exercise names must match `exercises.md` exactly. The target is optional.
 - Targets: `4×6-8`, `3×12`, `3×max`, `3×30s` (an `x` works too).
 - Plain text under a program or day heading is shown as a note.
+- `# Name (archived)` moves an old program to the archived tab (its workouts stay linked).
 
 # Full body 3 days
 

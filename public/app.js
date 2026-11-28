@@ -222,6 +222,7 @@ function render() {
     : S.tab === 'log' ? viewLog()
     : S.tab === 'history' ? viewHistory()
     : S.tab === 'program' ? viewPrograms()
+    : S.tab === 'archived' ? viewArchived()
     : viewStats();
   if (focus) {
     const el = document.querySelector(`[data-k="${focus}"]`);
@@ -370,26 +371,36 @@ function nextDays() {
 }
 
 function viewPrograms() {
-  if (!S.programs.length) return `<h1>programs</h1><p class="meta">no programs yet — add them to Fitness Programs.md</p>`;
-  const t = today(), next = nextDays(), w = active();
-  return '<h1>programs</h1>' + S.programs.map((p, pi) => {
-    const done = lastDone(p);
-    return `<h2>${esc(p.name.toLowerCase())}</h2>
+  const list = S.programs.map((p, pi) => ({ p, pi })).filter(x => !x.p.archived);
+  if (!list.length) return `<h1>programs</h1><p class="meta">no programs yet — add them to Fitness Programs.md</p>`;
+  const next = nextDays();
+  return '<h1>programs</h1>' + list.map(({ p, pi }) => programHtml(p, pi, next[pi].di)).join('');
+}
+
+// old programs ("# Name (archived)" in Fitness Programs.md): no "next" day, but still startable
+function viewArchived() {
+  const list = S.programs.map((p, pi) => ({ p, pi })).filter(x => x.p.archived);
+  if (!list.length) return `<h1>archived programs</h1><p class="meta">no archived programs — add "(archived)" after a program's name in Fitness Programs.md</p>`;
+  return '<h1>archived programs</h1>' + list.map(({ p, pi }) => programHtml(p, pi, -1)).join('');
+}
+
+function programHtml(p, pi, nextDi) {
+  const t = today(), w = active(), done = lastDone(p);
+  return `<h2>${esc(p.name.toLowerCase())}</h2>
       ${p.note ? `<p class="meta" style="margin:-6px 0 10px">${esc(p.note)}</p>` : ''}
       ${p.days.map((d, di) => {
         const last = done.get(di), since = last ? daysBetween(last.date, t) : null;
         return `<div class="card">
           <h3>${esc(d.name)}</h3>
-          <div class="meta">${next[pi].di === di ? '<span class="good">next</span> · ' : ''}${since == null ? 'not done yet' : `last ${sinceLabel(since)}${since ? ' ago' : ''}`}</div>
+          <div class="meta">${nextDi === di ? '<span class="good">next</span> · ' : ''}${since == null ? 'not done yet' : `last ${sinceLabel(since)}${since ? ' ago' : ''}`}</div>
           ${d.note ? `<p class="meta" style="margin:2px 0 6px">${esc(d.note)}</p>` : ''}
           <table class="tbl" style="margin:6px 0 10px"><tbody>${d.items.map(it => `
             <tr class="click" data-act="openEx" data-ex="${esc(it.exercise)}">
               <td class="name">${esc(it.exercise)}${S.info[it.exercise] ? '' : ' <span class="warn">· not in exercise list</span>'}</td>
               <td class="num">${it.sets ? esc(targetLabel(it)) : ''}</td></tr>`).join('')}</tbody></table>
-          <button class="btn ${next[pi].di === di && !w ? 'primary' : ''} block" data-act="startDay" data-p="${pi}" data-d="${di}">${w ? 'add to current workout' : 'start this day'}</button>
+          <button class="btn ${nextDi === di && !w ? 'primary' : ''} block" data-act="startDay" data-p="${pi}" data-d="${di}">${w ? 'add to current workout' : 'start this day'}</button>
         </div>`;
       }).join('')}`;
-  }).join('');
 }
 
 // ----- exercise picker -----

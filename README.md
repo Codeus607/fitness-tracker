@@ -29,7 +29,7 @@ Live instance: https://fitness.simonsmind.com (private, password protected).
   - days since last done, colour-coded (≤3d / ≤7d / older)
   - progress towards your goal
 - **Exercise pages:** progress chart (est. 1RM / heaviest / load), rep records, goal progress, full history.
-- **Programs:** write your training programs in `programs.md` (program → days → exercises with set × rep targets). The program tab lists them, marks the next day to do and when each day was last done, and starts a workout from a day with its exercises and target sets pre-loaded.
+- **Programs:** write your training programs in `programs.md` (program → days → exercises with set × rep targets). The program tab lists them, marks the next day to do and when each day was last done, and starts a workout from a day with its exercises and target sets pre-loaded. Add `(archived)` after a program's name to move it to the archived tab: it stays viewable (and its old workouts stay linked) but no longer counts as your program.
 - **Monthly report by email:** on the 1st, last month's report is emailed to you and saved in your notes: load summary, month-to-month comparison, load per body part, personal records, and what went well / what to improve (fixed rules: consistency vs your program, load trend, stalled lifts, low-volume body parts, long breaks).
 - **Plain-text backup:** after every save the server writes `Fitness.md` (a best-lifts table plus every workout), ready to sync into a notes app such as Obsidian.
 - **Exercise list in markdown:** edit `exercises.md` to add exercises. No admin UI needed.

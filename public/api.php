@@ -172,6 +172,8 @@ function exercises(): array
 
 // "# Program", "## Day", "- Exercise: 4×6-8" items (target optional), other text = note.
 // Headings without days (like the file title) are not programs.
+// "# Name (archived)" marks an old program: archived = true, the tag is not part of the name,
+// so workouts started from it keep their link.
 function programs(): array
 {
     $progs = [];
@@ -180,7 +182,9 @@ function programs(): array
         if (preg_match('/^#\s+(.+?)\s*$/', $line, $m)) {
             $p = count($progs);
             $d = null;
-            $progs[] = ['name' => $m[1], 'note' => '', 'days' => []];
+            $archived = (bool)preg_match('/\s*\(\s*archived\s*\)$/i', $m[1]);
+            $name = preg_replace('/\s*\(\s*archived\s*\)$/i', '', $m[1]);
+            $progs[] = ['name' => $name, 'note' => '', 'days' => [], 'archived' => $archived];
         } elseif ($p !== null && preg_match('/^##\s+(.+?)\s*$/', $line, $m)) {
             $d = count($progs[$p]['days']);
             $progs[$p]['days'][] = ['name' => $m[1], 'note' => '', 'items' => []];
