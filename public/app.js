@@ -219,10 +219,12 @@ function render() {
     : v?.type === 'exercise' ? viewExercise(v.name)
     : v?.type === 'measure' ? viewMeasure()
     : v?.type === 'weight' ? viewWeight()
+    : v?.type === 'rank' ? viewRankLadder(v.ex)
     : S.tab === 'log' ? viewLog()
     : S.tab === 'history' ? viewHistory()
     : S.tab === 'program' ? viewPrograms()
     : S.tab === 'archived' ? viewArchived()
+    : S.tab === 'ranks' ? viewRanks()
     : viewStats();
   if (focus) {
     const el = document.querySelector(`[data-k="${focus}"]`);
@@ -475,6 +477,7 @@ async function saveRow(ci, ri) {
   const weight = row.w !== '' ? parseNum(row.w) : p ? p.weight : 0;
   if (!(reps > 0)) throw new Error(i.timed ? 'Enter the seconds' : 'Enter the reps');
   if (!(weight >= 0)) throw new Error('Invalid weight');
+  const rankBefore = rankIdx(c.ex);
   const res = await api('set_save', { id: row.id, workout_id: w.id, exercise: c.ex, ex_order: ci, set_order: ri, reps, weight, warmup: row.wu });
   const wasNew = !row.id;
   Object.assign(row, { id: res.id, done: true, dirty: false, w: fmt(weight), r: fmt(reps) });
@@ -482,6 +485,8 @@ async function saveRow(ci, ri) {
   if (wasNew) S.restAt = Date.now();
   saveDraft();
   render();
+  const rankAfter = rankIdx(c.ex);
+  if (rankBefore != null && rankAfter > rankBefore) return showRankUp(c.ex, rankBefore, rankAfter);
   const pr = !row.wu && prSets(active()).get(res.id);
   if (pr) toast(`🏆 new PR · ${c.ex} · ${pr}`);
 }
@@ -603,14 +608,15 @@ const BODY = {
 
 const mixHex = (a, b, t) => '#' + [1, 3, 5].map(k => Math.round(parseInt(a.substr(k, 2), 16) * (1 - t) + parseInt(b.substr(k, 2), 16) * t).toString(16).padStart(2, '0')).join('');
 
-// ready-made SVG for one map; vals: muscle → { v: 0..1 or null, tip }
+// ready-made SVG for one map; vals: muscle → { v: 0..1 or null, tip } (or fill: a colour instead of v)
 function bodyMap(vals, ramp, label) {
   const view = (k, dx) => {
     const { sil, ...muscles } = BODY[k];
     const mus = Object.entries(muscles).map(([m, d]) => {
       const x = vals[m] || {};
-      const style = x.v == null ? '' : ` style="fill:${mixHex(ramp[0], ramp[1], x.v)}"`;
-      return `<path class="m ${x.v == null ? 'off' : 'on'}" d="${d}"${style}${x.tip ? ` data-tip="${esc(x.tip)}"` : ''}/>`;
+      const fill = x.fill ?? (x.v == null ? null : mixHex(ramp[0], ramp[1], x.v));
+      const style = fill ? ` style="fill:${fill}"` : '';
+      return `<path class="m ${fill ? 'on' : 'off'}" d="${d}"${style}${x.tip ? ` data-tip="${esc(x.tip)}"` : ''}/>`;
     }).join('');
     return `<g transform="translate(${dx},10)"><path class="sil" d="${sil}"/>${mus}</g>`;
   };
@@ -1354,6 +1360,7 @@ const actions = {
   metric: el => { S.metric = el.dataset.m; render(); },
   openMeas: () => go({ type: 'measure' }),
   openWeight: () => go({ type: 'weight' }),
+  openRank: el => go({ type: 'rank', ex: el.dataset.ex }),
   saveWeight: el => run(async () => {
     const kg = parseNum($('#' + el.dataset.in).value);
     if (!(kg > 0)) throw new Error('Enter your weight in kg');

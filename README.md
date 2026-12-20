@@ -30,6 +30,7 @@ Live instance: https://fitness.simonsmind.com (private, password protected).
   - progress towards your goal
 - **Exercise pages:** progress chart (est. 1RM / heaviest / load), rep records, goal progress, full history.
 - **Programs:** write your training programs in `programs.md` (program → days → exercises with set × rep targets). The program tab lists them, marks the next day to do and when each day was last done, and starts a workout from a day with its exercises and target sets pre-loaded. Add `(archived)` after a program's name to move it to the archived tab: it stays viewable (and its old workouts stay linked) but no longer counts as your program.
+- **Ranks:** the ranks tab gives the five main barbell lifts (`BB Bench Press`, `BB Squat`, `BB Deadlift`, `BB Overhead Press`, `BB Row`) a rank from Iron to Bronze, Silver, Gold, Platinum, Diamond and Champion, plus an overall rank (their average). Each lift shows a badge, the progress bar to the next rank and how many kg are left. The body figure is coloured by rank, tapping a lift opens its rank ladder, and a set that ranks a lift up pops up a celebration.
 - **Monthly report by email:** on the 1st, last month's report is emailed to you and saved in your notes: load summary, month-to-month comparison, load per body part, personal records, and what went well / what to improve (fixed rules: consistency vs your program, load trend, stalled lifts, low-volume body parts, long breaks).
 - **Plain-text backup:** after every save the server writes `Fitness.md` (a best-lifts table plus every workout), ready to sync into a notes app such as Obsidian.
 - **Exercise list in markdown:** edit `exercises.md` to add exercises. No admin UI needed.
@@ -40,6 +41,7 @@ Live instance: https://fitness.simonsmind.com (private, password protected).
 - **Load** = reps × kg, summed over working sets. Warm-ups and timed exercises don't count.
 - **Est. 1RM** uses the Brzycki formula: kg × 36 / (37 − reps).
 - **`(bw)` bodyweight exercises:** kg is the *extra* weight only. Sets are ranked by extra weight, then reps, and goals are set in max reps.
+- **Ranks:** a lift's rank comes from its best est. 1RM of the **last 12 months**, so a rank drops once the set that earned it is a year old (the app warns 6 weeks ahead). Thresholds are bodyweight multiples (`RANK_LIFTS` in `public/ranks.js`) applied to your **average bodyweight of the last 6 months** (the latest weigh-in if there is none, 84 kg if you never logged one), rounded to 2.5 kg. The overall score is the average of the five lifts, each counted as its rank plus its progress towards the next.
 - **`(sec)` timed exercises:** you log seconds instead of reps.
 
 ## Layout
@@ -48,6 +50,7 @@ Live instance: https://fitness.simonsmind.com (private, password protected).
 |---|---|
 | `public/` | the app: upload this to your web folder |
 | `public/api.php` | JSON API (PHP + SQLite), also writes the `Fitness.md` backup |
+| `public/ranks.js` | ranks tab: thresholds, rank maths, SVG badges |
 | `public/report.php` | monthly report, command line only (`php report.php [YYYY-MM] [--send]`) |
 | `server/setpass.sh`, `setpass.php` | set the login password (run on the server) |
 | `sync/` | optional laptop ↔ server sync: script + systemd user units |

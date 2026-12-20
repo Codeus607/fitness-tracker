@@ -391,3 +391,73 @@ table.tbl { width: 100%; border-collapse: collapse; font-family: var(--mono); fo
 .radar .val { font-size: 10px; fill: var(--accent-2); }
 .meas-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; }
 .meas-grid label.field { margin: 0; }
+
+/* ---------- ranks ---------- */
+/* six tabs: drop the brackets and shrink the labels on phones */
+@media (max-width: 520px) {
+  .tabs { gap: 0; padding-left: 4px; padding-right: 4px; }
+  .tabs button { font-size: 0.74rem; padding: 0; }
+  .tabs button::before, .tabs button::after { content: none; }
+}
+
+.badge { display: block; flex: none; overflow: visible; }
+.badge.rk-glow { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--rk) 45%, transparent)); }
+.rk-label, .rk-up-label { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.rk-title { font-family: var(--mono); font-weight: 600; font-size: 1.6rem; line-height: 1.15; color: var(--rk); text-transform: uppercase; letter-spacing: 0.04em; text-shadow: 0 0 18px color-mix(in srgb, var(--rk) 40%, transparent); }
+.rk-rank { font-family: var(--mono); font-weight: 600; font-size: 1.05rem; color: var(--rk); text-transform: uppercase; letter-spacing: 0.05em; }
+.rk-lift { font-family: var(--mono); font-size: 0.8rem; color: var(--fg); }
+.rk-e1 { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+.rk-sub { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
+.rk-warn { font-family: var(--mono); font-size: 0.72rem; color: var(--orange); margin-top: 4px; }
+.rk-bar { height: 7px; border-radius: 4px; background: var(--bg-code); margin-top: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--border-faint); }
+.rk-bar > div { height: 100%; border-radius: 4px; min-width: 4px; box-shadow: 0 0 10px color-mix(in srgb, var(--rk) 50%, transparent); }
+
+.rk-hero, .rk-card, .rk-best {
+  border-color: color-mix(in srgb, var(--rk) 45%, var(--border));
+  background: linear-gradient(105deg, color-mix(in srgb, var(--rk) 16%, var(--bg-raised)) 0%, var(--bg-raised) 65%);
+}
+.rk-hero-top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.rk-hero .body { max-width: 320px; }
+.rk-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-top: 10px; font-family: var(--mono); font-size: 0.68rem; color: var(--muted); }
+.rk-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.rk-card { display: flex !important; align-items: center; gap: 8px; padding-left: 6px; }
+.rk-card.link:hover, .rk-card.link:focus-visible { border-color: var(--rk); box-shadow: 0 0 24px -6px color-mix(in srgb, var(--rk) 55%, transparent); }
+
+/* ladder: a spotlight narrowing to the top, like a podium seen from below */
+.rk-ladder {
+  position: relative;
+  margin: 18px 0 14px;
+  padding: 10px 6px;
+  background: linear-gradient(180deg, rgba(59, 66, 82, 0.35), rgba(59, 66, 82, 0.85));
+  clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
+}
+.rk-step { display: flex; align-items: center; gap: 10px; padding: 6px calc(15% - var(--i, 0) * 1.8%); }
+.rk-step .grow { min-width: 0; }
+.rk-step .rk-sub { white-space: nowrap; }
+.rk-step .rk-status { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.rk-step.done .rk-status { color: var(--accent-2); }
+.rk-step.cur { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rk) 18%, transparent), transparent); border-radius: 6px; }
+.rk-step.cur .rk-status { color: var(--rk); font-weight: 600; }
+.rk-step.cur .rk-rank { font-size: 1.25rem; }
+.rk-step.locked .badge { filter: grayscale(1) brightness(0.55); opacity: 0.75; }
+.rk-step.locked .rk-rank { color: var(--muted); opacity: 0.7; }
+
+/* rank-up sheet */
+.rk-up { text-align: center; align-items: center; overflow: hidden; }
+.rk-up-badge { position: relative; isolation: isolate; margin: 12px auto 6px; width: 200px; }
+.rk-up-badge::before {
+  content: "";
+  position: absolute;
+  inset: -45px;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rk) 30%, transparent) 0deg 10deg, transparent 10deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 25%, transparent 70%);
+  mask: radial-gradient(circle, #000 25%, transparent 70%);
+  animation: rk-spin 14s linear infinite;
+  z-index: -1;
+}
+.rk-up-badge .badge { animation: rk-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes rk-spin { to { transform: rotate(360deg); } }
+@keyframes rk-pop { from { transform: scale(0.3) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .rk-up-badge::before, .rk-up-badge .badge { animation: none; }
+}
