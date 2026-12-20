@@ -528,14 +528,15 @@ function setMenu(ci, ri) {
 
 // ----- history -----
 function viewHistory() {
-  if (!S.workouts.length) return '<h1>history</h1><p class="meta">nothing logged yet</p>';
+  if (!S.workouts.length) return '<h1>history</h1>' + yearGrid() + '<p class="meta">nothing logged yet</p>';
   const byMonth = new Map();
   for (const w of [...S.workouts].reverse()) {
     const m = w.date.slice(0, 7);
     if (!byMonth.has(m)) byMonth.set(m, []);
     byMonth.get(m).push(w);
   }
-  return '<h1>history</h1>' + [...byMonth].map(([m, ws]) => {
+  return `<div class="row between"><h1>history</h1><button class="btn ghost small" data-act="toList">↓ workouts</button></div>`
+    + yearGrid() + '<div id="wlist"></div>' + [...byMonth].map(([m, ws]) => {
     const load = sum(ws, w => sum([...groupByExercise(w.sets)], ([ex, sets]) => loadOf(sets, info(ex))));
     return `<h2>${esc(monthName(m).toLowerCase())}</h2>
       <div class="meta" style="margin:-6px 0 10px">${ws.length} workouts · ${fmtInt(load)} kg</div>
@@ -963,8 +964,9 @@ function yearGrid() {
     if (!future) wk.past = true;
     if (d) { streak++; best = Math.max(best, streak); wk.load += d.load; wk.sessions++; } else if (!future) streak = 0;
     const fill = d ? GRID_RAMP[level(d)] : future ? 'var(--bg)' : 'var(--bg-code)';
-    const tip = `<b>${esc(prettyDate(ds, { weekday: 'short', day: 'numeric', month: 'short' }))}</b><br>${d ? `${d.sets} sets · ${fmtInt(d.load)} kg` : future ? 'to come' : 'rest day'}`;
-    rects += `<rect x="${cx}" y="${cy}" width="${C}" height="${C}" rx="3" fill="${fill}"${ds === t ? ' class="today"' : ''} data-tip="${esc(tip)}"/>`;
+    const tip = `<b>${esc(prettyDate(ds, { weekday: 'short', day: 'numeric', month: 'short' }))}</b><br>${d ? `${d.sets} sets · ${fmtInt(d.load)} kg · tap to open` : future ? 'to come' : 'rest day'}`;
+    const cls = [d ? 'day' : '', ds === t ? 'today' : ''].filter(Boolean).join(' ');
+    rects += `<rect x="${cx}" y="${cy}" width="${C}" height="${C}" rx="3" fill="${fill}"${cls ? ` class="${cls}"` : ''}${d ? ` data-act="openDay" data-d="${ds}"` : ''} data-tip="${esc(tip)}"/>`;
     if (dt.getDate() === 1) {
       months += `<text x="0" y="${cy + C - 5}">${dt.toLocaleDateString('en-GB', { month: 'short' }).toLowerCase().slice(0, 3)}</text>`;
       if (k) months += `<line x1="0" x2="${W}" y1="${cy - G / 2}" y2="${cy - G / 2}"/>`;
@@ -1076,7 +1078,6 @@ function viewStats() {
 
   return `
     <h1>stats</h1>
-    ${yearGrid()}
     ${viewBodyMaps()}
     ${weightCard()}
     <div class="month-nav">
@@ -1430,6 +1431,8 @@ const actions = {
     render();
   },
   showAll: el => { S.showAll = el.dataset.v === '1'; render(); },
+  openDay: el => { const w = S.workouts.find(x => x.date === el.dataset.d); if (w) { hideTip(); go({ type: 'workout', id: w.id }); } },
+  toList: () => $('#wlist')?.scrollIntoView({ behavior: 'smooth' }),
   gridYear: el => { S.gridYear = Math.min(+today().slice(0, 4), S.gridYear + +el.dataset.n); render(); },
   metric: el => { S.metric = el.dataset.m; render(); },
   openMeas: () => go({ type: 'measure' }),

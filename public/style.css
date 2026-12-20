@@ -398,7 +398,9 @@ svg.year { display: block; width: 100%; max-width: 440px; height: auto; margin: 
 svg.year text { font-family: var(--mono); font-size: 10px; fill: var(--muted); }
 svg.year text.n { fill: var(--fg); font-size: 10.5px; }
 svg.year line { stroke: var(--border-faint); stroke-width: 1; }
-svg.year rect[data-tip], svg.year .wk { cursor: pointer; }
+svg.year rect.day, svg.year .wk { cursor: pointer; }
+svg.year rect.day:hover { stroke: var(--fg); stroke-width: 1.5; }
+#wlist { scroll-margin-top: 12px; }
 svg.year rect.today { stroke: var(--accent); stroke-width: 2; }
 svg.year .track { fill: var(--bg-code); }
 .year-legend { display: inline-flex; align-items: center; gap: 3px; }
