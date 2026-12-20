@@ -194,6 +194,18 @@ label.field { display: block; font-family: var(--mono); font-size: 0.75rem; colo
 .tabs button.on { color: var(--fg); background: linear-gradient(180deg, var(--bg-raised-hover), var(--bg-raised)); border-top-color: var(--accent); }
 .tabs button.on .ti { opacity: 1; filter: drop-shadow(0 0 6px var(--accent-glow)); transform: translateY(-1px); }
 
+/* ---------- archived programs (bottom of the program tab) ---------- */
+.archived { margin-top: 40px; padding-top: 18px; border-top: 1px dashed var(--border); }
+details.arch { background: var(--bg-raised); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; opacity: 0.85; }
+details.arch[open] { opacity: 1; padding-bottom: 2px; }
+details.arch > summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; list-style: none; font-family: var(--mono); font-size: 0.9rem; }
+details.arch > summary::-webkit-details-marker { display: none; }
+details.arch > summary::before { content: "▸"; color: var(--accent-2); transition: transform 0.15s; }
+details.arch[open] > summary::before { transform: rotate(90deg); }
+details.arch > summary .meta::before { content: none; }
+details.arch > .meta, details.arch > .card { margin-left: 10px; margin-right: 10px; }
+details.arch > .card { background: var(--bg); }
+
 /* ---------- workout logging ---------- */
 .ex-card h3 { color: var(--accent); }
 .ex-card h3 .group { color: var(--muted); font-weight: 400; font-size: 0.75rem; margin-left: 6px; }

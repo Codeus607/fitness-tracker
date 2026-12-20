@@ -223,7 +223,6 @@ function render() {
     : S.tab === 'log' ? viewLog()
     : S.tab === 'history' ? viewHistory()
     : S.tab === 'program' ? viewPrograms()
-    : S.tab === 'archived' ? viewArchived()
     : S.tab === 'ranks' ? viewRanks()
     : viewStats();
   if (focus) {
@@ -372,23 +371,26 @@ function nextDays() {
   });
 }
 
+// active programs first, then old ones ("# Name (archived)" in Fitness Programs.md) in their own
+// section, folded: no "next" day, but still startable
 function viewPrograms() {
-  const list = S.programs.map((p, pi) => ({ p, pi })).filter(x => !x.p.archived);
-  if (!list.length) return `<h1>programs</h1><p class="meta">no programs yet — add them to Fitness Programs.md</p>`;
+  const all = S.programs.map((p, pi) => ({ p, pi }));
+  const list = all.filter(x => !x.p.archived), old = all.filter(x => x.p.archived);
   const next = nextDays();
-  return '<h1>programs</h1>' + list.map(({ p, pi }) => programHtml(p, pi, next[pi].di)).join('');
+  return '<h1>programs</h1>'
+    + (list.length ? list.map(({ p, pi }) => programHtml(p, pi, next[pi].di)).join('') : '<p class="meta">no programs yet — add them to Fitness Programs.md</p>')
+    + (old.length ? `<div class="archived">
+        <h1>archived <span class="muted">· ${old.length}</span></h1>
+        ${old.map(({ p, pi }) => `<details class="arch">
+          <summary><span class="grow">${esc(p.name.toLowerCase())}</span><span class="meta">${p.days.length} day${p.days.length > 1 ? 's' : ''}</span></summary>
+          ${programHtml(p, pi, -1, false)}
+        </details>`).join('')}
+      </div>` : '');
 }
 
-// old programs ("# Name (archived)" in Fitness Programs.md): no "next" day, but still startable
-function viewArchived() {
-  const list = S.programs.map((p, pi) => ({ p, pi })).filter(x => x.p.archived);
-  if (!list.length) return `<h1>archived programs</h1><p class="meta">no archived programs — add "(archived)" after a program's name in Fitness Programs.md</p>`;
-  return '<h1>archived programs</h1>' + list.map(({ p, pi }) => programHtml(p, pi, -1)).join('');
-}
-
-function programHtml(p, pi, nextDi) {
+function programHtml(p, pi, nextDi, title = true) {
   const t = today(), w = active(), done = lastDone(p);
-  return `<h2>${esc(p.name.toLowerCase())}</h2>
+  return `${title ? `<h2>${esc(p.name.toLowerCase())}</h2>` : ''}
       ${p.note ? `<p class="meta" style="margin:-6px 0 10px">${esc(p.note)}</p>` : ''}
       ${p.days.map((d, di) => {
         const last = done.get(di), since = last ? daysBetween(last.date, t) : null;
