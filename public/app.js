@@ -484,7 +484,7 @@ async function saveRow(ci, ri) {
   const wasNew = !row.id;
   Object.assign(row, { id: res.id, done: true, dirty: false, w: fmt(weight), r: fmt(reps) });
   replaceWorkout(res.workout);
-  if (wasNew) S.restAt = Date.now();
+  if (wasNew) { S.restAt = Date.now(); S.restBeeped = false; unlockAudio(); }
   saveDraft();
   render();
   const rankAfter = rankIdx(c.ex);
@@ -1002,6 +1002,55 @@ function yearGrid() {
   </div>`;
 }
 
+// ----- weekly sets per muscle (Mon–Sun), against a 10–20 hard-set target -----
+// a set counts 1 for the muscles it mainly trains and ½ for the ones it helps (bench: chest 1, triceps ½)
+const VOL_LOW = 10, VOL_HIGH = 20;
+const VOL_MUSCLES = ['chest', 'lats', 'upperBack', 'frontDelt', 'sideDelt', 'rearDelt', 'biceps', 'triceps',
+  'quads', 'hamstrings', 'glutes', 'calves', 'abs'];
+const mondayOf = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return iso(x); };
+function weekSets(mon) {
+  const sun = iso(new Date(dayMs(mon) + 6 * 864e5)), acc = {};
+  for (const w of S.workouts) {
+    if (w.date < mon || w.date > sun) continue;
+    for (const s of working(w.sets)) {
+      const m = musclesOf(s.exercise);
+      for (const mu of m.primary) acc[mu] = (acc[mu] || 0) + 1;
+      for (const mu of m.secondary) acc[mu] = (acc[mu] || 0) + 0.5;
+    }
+  }
+  return acc;
+}
+function weeklyVolume() {
+  const thisMon = mondayOf(today());
+  const mon = S.volWeek ? iso(new Date(dayMs(thisMon) - 7 * 864e5)) : thisMon;
+  const cur = weekSets(mon), prev = weekSets(iso(new Date(dayMs(mon) - 7 * 864e5)));
+  const SCALE = 24; // bar length = 24 sets
+  const rows = VOL_MUSCLES.map(mu => {
+    const v = cur[mu] || 0, p = prev[mu] || 0;
+    const cls = v >= VOL_HIGH ? 'vhi' : v >= VOL_LOW ? 'vok' : 'vlo';
+    return `<span>${MUSCLE_NAMES[mu]}</span>
+      <div class="vtrack" data-tip="${esc(`<b>${MUSCLE_NAMES[mu]}</b><br>${fmt(v)} sets · week before ${fmt(p)}`)}">
+        <i class="zone" style="left:${VOL_LOW / SCALE * 100}%;width:${(VOL_HIGH - VOL_LOW) / SCALE * 100}%"></i>
+        <div class="vfill ${cls}" style="width:${Math.min(100, v / SCALE * 100)}%"></div>
+        ${p ? `<i class="prev" style="left:${Math.min(100, p / SCALE * 100)}%"></i>` : ''}
+      </div>
+      <span class="val ${cls}">${fmt(v)}</span>`;
+  }).join('');
+  const sun = iso(new Date(dayMs(mon) + 6 * 864e5));
+  return `<div class="row between" style="margin-top:26px">
+      <h2 style="margin:0">sets per muscle</h2>
+      <div class="seg">
+        <button class="${S.volWeek ? '' : 'on'}" data-act="volWeek" data-v="0">this week</button>
+        <button class="${S.volWeek ? 'on' : ''}" data-act="volWeek" data-v="1">last week</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:10px">
+      <div class="meta" style="margin:0 0 10px">${esc(prettyDate(mon, { day: 'numeric', month: 'short' }))} – ${esc(prettyDate(sun, { day: 'numeric', month: 'short' }))} · target ${VOL_LOW}–${VOL_HIGH} hard sets</div>
+      <div class="vbars">${rows}</div>
+      <p class="meta" style="margin:10px 0 0">shaded = ${VOL_LOW}–${VOL_HIGH} sets · <span class="vlo">low</span> <span class="vok">on target</span> <span class="vhi">high</span> · tick = week before · helper muscles count ½</p>
+    </div>`;
+}
+
 // ----- stats -----
 function monthStats(m) {
   const ws = S.workouts.filter(w => w.date.startsWith(m));
@@ -1079,6 +1128,7 @@ function viewStats() {
   return `
     <h1>stats</h1>
     ${viewBodyMaps()}
+    ${weeklyVolume()}
     ${weightCard()}
     <div class="month-nav">
       <button class="btn ghost" data-act="month" data-n="-1" aria-label="previous month">‹</button>
@@ -1284,6 +1334,36 @@ function toast(msg, err = false) {
   toastTimer = setTimeout(() => { t.hidden = true; }, err ? 4000 : 3000);
 }
 
+// ----- rest timer: counts down from 2:00 after each new set, then turns red, beeps and counts up -----
+const REST_SECS = 120;
+let audioCtx = null;
+// browsers only allow sound after a tap, so this runs on the tap that saves a set
+function unlockAudio() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'transient'; // iOS: mix with music, duck it briefly
+    audioCtx ??= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch { }
+}
+function beep() {
+  try {
+    if (!audioCtx) return;
+    const t0 = audioCtx.currentTime;
+    for (let k = 0; k < 3; k++) {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine';
+      o.frequency.value = k === 2 ? 1320 : 880;
+      g.gain.setValueAtTime(0.0001, t0 + k * 0.28);
+      g.gain.exponentialRampToValueAtTime(0.5, t0 + k * 0.28 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + k * 0.28 + 0.22);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t0 + k * 0.28);
+      o.stop(t0 + k * 0.28 + 0.25);
+    }
+  } catch { }
+  try { navigator.vibrate?.([200, 100, 200]); } catch { }
+}
+
 function tick() {
   const w = active();
   const el = $('[data-tick="elapsed"]');
@@ -1291,7 +1371,12 @@ function tick() {
   const rest = $('#rest');
   const secs = S.restAt ? (Date.now() - S.restAt) / 1000 : 0;
   rest.hidden = !(w && S.restAt && secs < 15 * 60);
-  if (!rest.hidden) rest.textContent = `rest ${mmss(secs)}`;
+  if (rest.hidden) return;
+  const left = REST_SECS - secs, over = left <= 0;
+  rest.textContent = over ? `rest +${mmss(-left)}` : `rest ${mmss(Math.ceil(left))}`;
+  rest.classList.toggle('over', over);
+  // beep once when it runs out (not when coming back to the app long after)
+  if (over && !S.restBeeped) { S.restBeeped = true; if (-left < 10) beep(); }
 }
 setInterval(tick, 1000);
 
@@ -1433,6 +1518,7 @@ const actions = {
   showAll: el => { S.showAll = el.dataset.v === '1'; render(); },
   openDay: el => { const w = S.workouts.find(x => x.date === el.dataset.d); if (w) { hideTip(); go({ type: 'workout', id: w.id }); } },
   toList: () => $('#wlist')?.scrollIntoView({ behavior: 'smooth' }),
+  volWeek: el => { S.volWeek = el.dataset.v === '1'; render(); },
   gridYear: el => { S.gridYear = Math.min(+today().slice(0, 4), S.gridYear + +el.dataset.n); render(); },
   metric: el => { S.metric = el.dataset.m; render(); },
   openMeas: () => go({ type: 'measure' }),

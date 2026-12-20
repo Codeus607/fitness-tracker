@@ -90,14 +90,24 @@ button:not(:disabled):active { transform: translateY(1px); }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
 .rest {
+  /* stays in view while scrolling through the workout */
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 12px);
+  right: 12px;
+  z-index: 25;
   font-family: var(--mono);
-  font-size: 0.8rem;
+  font-size: 1rem;
+  font-weight: 600;
   color: var(--accent);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 4px 12px;
   background: var(--bg-raised);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
 }
+.rest.over { color: #fff; background: var(--red); border-color: var(--red); animation: rest-pulse 1s ease-in-out 3; }
+@keyframes rest-pulse { 50% { transform: scale(1.08); } }
 
 /* ---------- headings & cards ---------- */
 h1, h2, h3 { font-family: var(--mono); font-weight: 600; line-height: 1.3; }
@@ -406,6 +416,19 @@ svg.year .track { fill: var(--bg-code); }
 .year-legend { display: inline-flex; align-items: center; gap: 3px; }
 .year-legend::before { content: none; }
 .year-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+
+/* ---------- weekly sets per muscle ---------- */
+.vbars { display: grid; grid-template-columns: auto 1fr 2.6em; gap: 7px 10px; align-items: center; font-family: var(--mono); font-size: 0.78rem; }
+.vbars > span:first-child, .vbars > span:nth-child(3n+1) { color: var(--fg-secondary); white-space: nowrap; }
+.vtrack { position: relative; height: 12px; background: var(--bg-code); border-radius: 6px; cursor: pointer; }
+.vtrack .zone { position: absolute; top: 0; bottom: 0; background: var(--accent-2-wash); border-left: 1px dashed var(--accent-2-deep); border-right: 1px dashed var(--accent-2-deep); }
+.vtrack .vfill { position: relative; height: 100%; border-radius: 6px; min-width: 0; }
+.vtrack .vfill.vlo { background: var(--orange); }
+.vtrack .vfill.vok { background: var(--accent-2); }
+.vtrack .vfill.vhi { background: var(--accent); }
+.vtrack .prev { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--fg); opacity: 0.55; border-radius: 1px; }
+.vbars .val { text-align: right; }
+.vlo { color: var(--orange); } .vok { color: var(--accent-2); } .vhi { color: var(--accent); }
 
 /* ---------- body maps ---------- */
 .maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 16px; margin-bottom: 8px; }
