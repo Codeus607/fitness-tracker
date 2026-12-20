@@ -25,7 +25,7 @@
   --red: #bf616a;
   --mono: "JetBrains Mono", ui-monospace, monospace;
   --sans: -apple-system, "Segoe UI", Roboto, sans-serif;
-  --nav-h: 56px;
+  --nav-h: 66px;
   color-scheme: dark;
 }
 
@@ -159,31 +159,40 @@ textarea { resize: vertical; min-height: 44px; font-size: 0.85rem; }
 label.field { display: block; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
 
 /* ---------- bottom tabs ---------- */
+/* app-style buttons: a coloured icon over the label, the active one lit up */
 .tabs {
   position: fixed;
   left: 0; right: 0; bottom: 0;
   z-index: 20;
   display: flex;
   justify-content: center;
-  gap: 4px;
   background: var(--bar-bg);
   backdrop-filter: blur(6px);
   border-top: 1px solid var(--border);
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  padding: 0 4px env(safe-area-inset-bottom);
 }
 .tabs button {
   flex: 1;
-  max-width: 180px;
-  height: 44px;
+  max-width: 120px;
+  height: var(--nav-h);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   background: none;
   border: none;
+  border-top: 2px solid transparent;
+  margin-top: -1px;
   font-family: var(--mono);
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.72rem;
+  transition: background 0.15s, color 0.15s;
 }
-.tabs button::before { content: "["; color: var(--border); }
-.tabs button::after { content: "]"; color: var(--border); }
-.tabs button.on { color: var(--accent); text-shadow: 0 0 8px var(--accent-glow); }
+.tabs .ti { width: 28px; height: 28px; opacity: 0.75; filter: saturate(0.7); transition: opacity 0.15s, filter 0.15s, transform 0.15s; }
+.tabs button:hover .ti { opacity: 0.9; filter: none; }
+.tabs button.on { color: var(--fg); background: linear-gradient(180deg, var(--bg-raised-hover), var(--bg-raised)); border-top-color: var(--accent); }
+.tabs button.on .ti { opacity: 1; filter: drop-shadow(0 0 6px var(--accent-glow)); transform: translateY(-1px); }
 
 /* ---------- workout logging ---------- */
 .ex-card h3 { color: var(--accent); }
@@ -393,12 +402,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-family: var(--mono); fo
 .meas-grid label.field { margin: 0; }
 
 /* ---------- ranks ---------- */
-/* six tabs: drop the brackets and shrink the labels on phones */
-@media (max-width: 520px) {
-  .tabs { gap: 0; padding-left: 4px; padding-right: 4px; }
-  .tabs button { font-size: 0.74rem; padding: 0; }
-  .tabs button::before, .tabs button::after { content: none; }
-}
+@media (max-width: 380px) { .tabs button { font-size: 0.66rem; } }
 
 .badge { display: block; flex: none; overflow: visible; }
 .badge.rk-glow { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--rk) 45%, transparent)); }
