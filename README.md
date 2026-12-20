@@ -30,6 +30,8 @@ Live instance: https://fitness.simonsmind.com (private, password protected).
   - progress towards your goal
 - **Exercise pages:** progress chart (est. 1RM / heaviest / load), rep records, goal progress, full history.
 - **Programs:** write your training programs in `programs.md` (program → days → exercises with set × rep targets). The program tab lists them, marks the next day to do and when each day was last done, and starts a workout from a day with its exercises and target sets pre-loaded. Add `(archived)` after a program's name to move it to the archived section at the bottom of the program tab (folded): it stays viewable (and its old workouts stay linked) but no longer counts as your program.
+- **Year grid:** the stats tab opens on a square for every day of the year (weeks as columns, like GitHub's contribution graph), shaded by that day's load, with the number of training days, this week's count and the longest run. It starts fresh every 1 January; the arrows show past years.
+- **Habit tracker link (optional):** with the companion habit tracker on the same server, a day with a working set ticks its "Fitness" habit (set `HABITS_DB` and `HABIT_NAME` in `config.php`, see below).
 - **Ranks:** the ranks tab gives the five main barbell lifts (`BB Bench Press`, `BB Squat`, `BB Deadlift`, `BB Overhead Press`, `BB Row`) a rank from Iron to Bronze, Silver, Gold, Platinum, Diamond and Champion, plus an overall rank (their average). Each lift shows a badge, the progress bar to the next rank and how many kg are left. The body figure is coloured by rank, tapping a lift opens its rank ladder, and a set that ranks a lift up pops up a celebration.
 - **Monthly report by email:** on the 1st, last month's report is emailed to you and saved in your notes: load summary, month-to-month comparison, load per body part, personal records, and what went well / what to improve (fixed rules: consistency vs your program, load trend, stalled lifts, low-volume body parts, long breaks).
 - **Plain-text backup:** after every save the server writes `Fitness.md` (a best-lifts table plus every workout), ready to sync into a notes app such as Obsidian.
@@ -79,6 +81,17 @@ Live instance: https://fitness.simonsmind.com (private, password protected).
 - **nginx** ignores `.htaccess`, so add `location = /config.php { deny all; }` yourself.
 
 **Moving to a new host:** set it up as above, then copy `fitness.sqlite` into the new data folder. That one file holds your whole history.
+
+## Optional: tick a habit in the habit tracker
+
+If the habit tracker runs on the same server, add to the fitness app's `config.php`:
+
+```php
+define("HABITS_DB", "/home/you/habits-data/habits.sqlite");
+define("HABIT_NAME", "Fitness"); // as written in your habit list
+```
+
+After every save, each day with at least one working set gets that habit ticked. Days ticked this way are listed in `habit-sync.json` in the data folder, so deleting a workout unticks its day again; a tick you set yourself in the habit tracker is never removed. To backfill existing workouts once: `php -r 'define("FITNESS_CLI", true); require "api.php"; sync_habit();'` in the app folder.
 
 ## Optional: monthly report by email
 

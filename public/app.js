@@ -229,6 +229,12 @@ function render() {
     const el = document.querySelector(`[data-k="${focus}"]`);
     if (el) { el.focus(); if (el.select && el.tagName === 'INPUT') el.select(); }
   }
+  // on a phone the year grid scrolls sideways: open it on today (or the end of a past year)
+  const ys = $('.year-scroll');
+  if (ys && ys.scrollWidth > ys.clientWidth) {
+    const cur = ys.querySelector('rect.today');
+    ys.scrollLeft = cur ? cur.getBoundingClientRect().left - ys.getBoundingClientRect().left + ys.scrollLeft - ys.clientWidth * 0.8 : ys.scrollWidth;
+  }
   tick();
 }
 
@@ -930,6 +936,59 @@ function viewWeight() {
     </div>`;
 }
 
+// ----- year grid: one square per day of the year, darker = more load that day -----
+const GRID_RAMP = ['#4a5a48', '#6d8f5f', '#8fb878', '#b9de9a'];
+function yearGrid() {
+  const y = S.gridYear ??= +today().slice(0, 4);
+  const t = today(), thisYear = +t.slice(0, 4);
+  const days = new Map(); // date → { load, sets }
+  for (const w of S.workouts) {
+    if (!w.date.startsWith(y + '-')) continue;
+    const ws = working(w.sets);
+    if (!ws.length) continue;
+    const d = days.get(w.date) || { load: 0, sets: 0 };
+    d.load += sum(ws, s => info(s.exercise).timed ? 0 : s.reps * s.weight);
+    d.sets += ws.length;
+    days.set(w.date, d);
+  }
+  const max = Math.max(1, ...[...days.values()].map(d => d.load));
+  const level = d => d.load >= max * 0.75 ? 3 : d.load >= max * 0.5 ? 2 : d.load >= max * 0.25 ? 1 : 0;
+
+  // columns = weeks starting on Monday, rows = Mon … Sun
+  const C = 11, G = 2, L = 16, T = 14; // square, gap, left labels, month labels
+  const jan1 = new Date(y, 0, 1), off = (jan1.getDay() + 6) % 7;
+  const n = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365;
+  const cols = Math.ceil((off + n) / 7);
+  let rects = '', months = '', streak = 0, best = 0;
+  for (let k = 0; k < n; k++) {
+    const dt = new Date(y, 0, 1 + k), ds = iso(dt), i = off + k, cx = L + Math.floor(i / 7) * (C + G), cy = T + (i % 7) * (C + G);
+    const d = days.get(ds), future = ds > t;
+    if (d) { streak++; best = Math.max(best, streak); } else if (!future) streak = 0;
+    const fill = d ? GRID_RAMP[level(d)] : future ? 'var(--bg)' : 'var(--bg-code)';
+    const tip = `<b>${esc(prettyDate(ds, { weekday: 'short', day: 'numeric', month: 'short' }))}</b><br>${d ? `${d.sets} sets · ${fmtInt(d.load)} kg` : future ? 'to come' : 'rest day'}`;
+    rects += `<rect x="${cx}" y="${cy}" width="${C}" height="${C}" rx="2" fill="${fill}"${ds === t ? ' class="today"' : ''} data-tip="${esc(tip)}"/>`;
+    if (dt.getDate() === 1) months += `<text x="${cx}" y="${T - 4}">${dt.toLocaleDateString('en-GB', { month: 'short' }).toLowerCase().slice(0, 3)}</text>`;
+  }
+  const labels = ['mon', '', 'wed', '', 'fri', '', ''].map((l, r) => l ? `<text x="0" y="${T + r * (C + G) + C - 2}">${l[0]}</text>` : '').join('');
+  const W = L + cols * (C + G), H = T + 7 * (C + G);
+  // workouts this week (Mon–Sun)
+  const now = new Date(t + 'T12:00:00'), mon = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7));
+  const week = [...days.keys()].filter(d => d >= mon && d <= t).length;
+  const pct = Math.round(days.size / (y === thisYear ? daysBetween(`${y}-01-01`, t) + 1 : n) * 100);
+  return `<div class="card year-card">
+    <div class="row between" style="margin-bottom:8px">
+      <button class="btn ghost small" data-act="gridYear" data-n="-1" aria-label="previous year">‹</button>
+      <span class="mono"><b>${days.size}</b> <span class="muted">training day${days.size === 1 ? '' : 's'} in ${y}</span></span>
+      <button class="btn ghost small" data-act="gridYear" data-n="1" aria-label="next year" ${y >= thisYear ? 'disabled' : ''}>›</button>
+    </div>
+    <div class="year-scroll"><svg class="year" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="training days in ${y}">${months}${labels}${rects}</svg></div>
+    <div class="row between meta" style="margin:8px 0 0">
+      <span>${y === thisYear ? `this week ${week} · ` : ''}${pct}% of days · longest run ${best}d</span>
+      <span class="year-legend">less ${['var(--bg-code)', ...GRID_RAMP].map(c => `<i style="background:${c}"></i>`).join('')} more</span>
+    </div>
+  </div>`;
+}
+
 // ----- stats -----
 function monthStats(m) {
   const ws = S.workouts.filter(w => w.date.startsWith(m));
@@ -1006,6 +1065,7 @@ function viewStats() {
 
   return `
     <h1>stats</h1>
+    ${yearGrid()}
     ${viewBodyMaps()}
     ${weightCard()}
     <div class="month-nav">
@@ -1359,6 +1419,7 @@ const actions = {
     render();
   },
   showAll: el => { S.showAll = el.dataset.v === '1'; render(); },
+  gridYear: el => { S.gridYear = Math.min(+today().slice(0, 4), S.gridYear + +el.dataset.n); render(); },
   metric: el => { S.metric = el.dataset.m; render(); },
   openMeas: () => go({ type: 'measure' }),
   openWeight: () => go({ type: 'weight' }),

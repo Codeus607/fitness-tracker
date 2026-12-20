@@ -393,6 +393,16 @@ table.tbl { width: 100%; border-collapse: collapse; font-family: var(--mono); fo
   .sheet-body { border-radius: 10px; border-bottom: 1px solid var(--border); }
 }
 
+/* ---------- year grid (top of stats) ---------- */
+.year-scroll { overflow-x: auto; margin: 0 -6px; padding: 0 6px; }
+svg.year { display: block; width: 100%; height: auto; min-width: 600px; }
+svg.year text { font-family: var(--mono); font-size: 8px; fill: var(--muted); }
+svg.year rect { cursor: pointer; }
+svg.year rect.today { stroke: var(--accent); stroke-width: 1.5; }
+.year-legend { display: inline-flex; align-items: center; gap: 3px; }
+.year-legend::before { content: none; }
+.year-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+
 /* ---------- body maps ---------- */
 .maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 16px; margin-bottom: 8px; }
 .body { display: block; width: 100%; max-width: 420px; margin: 0 auto; }

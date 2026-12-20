@@ -399,6 +399,47 @@ function write_md(): void
     rename($tmp, DATA_DIR . '/Fitness.md');
 }
 
+// ---------- habit tracker link (optional) ----------
+// With HABITS_DB (the habit tracker's habits.sqlite) and HABIT_NAME in config.php, every day with a
+// working set ticks that habit. Days ticked here are remembered in habit-sync.json, so deleting the
+// workout unticks them again, while a tick you set yourself in the habit tracker is never removed.
+function sync_habit(): void
+{
+    if (!defined('HABITS_DB') || !defined('HABIT_NAME') || !is_file(HABITS_DB)) return;
+    try {
+        $days = db()->query('SELECT DISTINCT w.date FROM workouts w JOIN sets s ON s.workout_id = w.id WHERE s.warmup = 0')
+            ->fetchAll(PDO::FETCH_COLUMN);
+        $days = array_fill_keys($days, true);
+        $own_file = DATA_DIR . '/habit-sync.json';
+        $own = array_fill_keys(json_decode((string)@file_get_contents($own_file), true) ?: [], true);
+        $h = new PDO('sqlite:' . HABITS_DB);
+        $h->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $h->setAttribute(PDO::ATTR_TIMEOUT, 5);
+        $key = mb_strtolower(trim((string)preg_replace('/\s+/u', ' ', HABIT_NAME)));
+        $has = $h->prepare('SELECT 1 FROM marks WHERE date = ? AND habit = ?');
+        $add = $h->prepare('INSERT INTO marks (date, habit, name, created_at) VALUES (?, ?, ?, ?)');
+        $del = $h->prepare('DELETE FROM marks WHERE date = ? AND habit = ?');
+        $h->beginTransaction();
+        foreach ($days as $d => $_) {
+            $has->execute([$d, $key]);
+            if ($has->fetchColumn()) continue;   // already ticked (by you or by an earlier sync)
+            $add->execute([$d, $key, HABIT_NAME, time()]);
+            $own[$d] = true;
+        }
+        foreach (array_keys($own) as $d) {
+            if (isset($days[$d])) continue;
+            $del->execute([$d, $key]);            // the workout of a day we ticked is gone
+            unset($own[$d]);
+        }
+        $h->commit();
+        $own = array_keys($own);
+        sort($own);
+        file_put_contents($own_file, json_encode($own));
+    } catch (Throwable $e) {
+        error_log('habit sync: ' . $e->getMessage()); // never block a fitness save over it
+    }
+}
+
 // report.php reuses the functions above from the command line
 if (defined('FITNESS_CLI')) return;
 
@@ -572,5 +613,8 @@ $result = match ("$method $action") {
     default => fail('Unknown action', 404),
 };
 
-if ($changed) write_md();
+if ($changed) {
+    write_md();
+    sync_habit();
+}
 out($result);
