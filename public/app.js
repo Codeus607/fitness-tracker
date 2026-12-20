@@ -229,12 +229,6 @@ function render() {
     const el = document.querySelector(`[data-k="${focus}"]`);
     if (el) { el.focus(); if (el.select && el.tagName === 'INPUT') el.select(); }
   }
-  // on a phone the year grid scrolls sideways: open it on today (or the end of a past year)
-  const ys = $('.year-scroll');
-  if (ys && ys.scrollWidth > ys.clientWidth) {
-    const cur = ys.querySelector('rect.today');
-    ys.scrollLeft = cur ? cur.getBoundingClientRect().left - ys.getBoundingClientRect().left + ys.scrollLeft - ys.clientWidth * 0.8 : ys.scrollWidth;
-  }
   tick();
 }
 
@@ -954,23 +948,40 @@ function yearGrid() {
   const max = Math.max(1, ...[...days.values()].map(d => d.load));
   const level = d => d.load >= max * 0.75 ? 3 : d.load >= max * 0.5 ? 2 : d.load >= max * 0.25 ? 1 : 0;
 
-  // columns = weeks starting on Monday, rows = Mon … Sun
-  const C = 11, G = 2, L = 16, T = 14; // square, gap, left labels, month labels
+  // one row per week (starting on Monday), January at the top; Mon … Sun across; a bar per week on the right
+  const C = 18, G = 3, L = 34, T = 16, BX = L + 7 * (C + G) + 8, BW = 104, W = BX + BW + 34;
   const jan1 = new Date(y, 0, 1), off = (jan1.getDay() + 6) % 7;
   const n = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365;
-  const cols = Math.ceil((off + n) / 7);
+  const rows = Math.ceil((off + n) / 7);
+  const weeks = Array.from({ length: rows }, () => ({ load: 0, sessions: 0, start: null, past: false }));
   let rects = '', months = '', streak = 0, best = 0;
   for (let k = 0; k < n; k++) {
-    const dt = new Date(y, 0, 1 + k), ds = iso(dt), i = off + k, cx = L + Math.floor(i / 7) * (C + G), cy = T + (i % 7) * (C + G);
-    const d = days.get(ds), future = ds > t;
-    if (d) { streak++; best = Math.max(best, streak); } else if (!future) streak = 0;
+    const dt = new Date(y, 0, 1 + k), ds = iso(dt), i = off + k, r = Math.floor(i / 7);
+    const cx = L + (i % 7) * (C + G), cy = T + r * (C + G);
+    const d = days.get(ds), future = ds > t, wk = weeks[r];
+    wk.start ??= ds;
+    if (!future) wk.past = true;
+    if (d) { streak++; best = Math.max(best, streak); wk.load += d.load; wk.sessions++; } else if (!future) streak = 0;
     const fill = d ? GRID_RAMP[level(d)] : future ? 'var(--bg)' : 'var(--bg-code)';
     const tip = `<b>${esc(prettyDate(ds, { weekday: 'short', day: 'numeric', month: 'short' }))}</b><br>${d ? `${d.sets} sets · ${fmtInt(d.load)} kg` : future ? 'to come' : 'rest day'}`;
-    rects += `<rect x="${cx}" y="${cy}" width="${C}" height="${C}" rx="2" fill="${fill}"${ds === t ? ' class="today"' : ''} data-tip="${esc(tip)}"/>`;
-    if (dt.getDate() === 1) months += `<text x="${cx}" y="${T - 4}">${dt.toLocaleDateString('en-GB', { month: 'short' }).toLowerCase().slice(0, 3)}</text>`;
+    rects += `<rect x="${cx}" y="${cy}" width="${C}" height="${C}" rx="3" fill="${fill}"${ds === t ? ' class="today"' : ''} data-tip="${esc(tip)}"/>`;
+    if (dt.getDate() === 1) {
+      months += `<text x="0" y="${cy + C - 5}">${dt.toLocaleDateString('en-GB', { month: 'short' }).toLowerCase().slice(0, 3)}</text>`;
+      if (k) months += `<line x1="0" x2="${W}" y1="${cy - G / 2}" y2="${cy - G / 2}"/>`;
+    }
   }
-  const labels = ['mon', '', 'wed', '', 'fri', '', ''].map((l, r) => l ? `<text x="0" y="${T + r * (C + G) + C - 2}">${l[0]}</text>` : '').join('');
-  const W = L + cols * (C + G), H = T + 7 * (C + G);
+  const wmax = Math.max(1, ...weeks.map(w => w.load));
+  const bars = weeks.map((w, r) => {
+    if (!w.past) return '';
+    const cy = T + r * (C + G), len = w.load ? Math.max(3, w.load / wmax * BW) : 0;
+    const tip = `<b>week of ${esc(prettyDate(w.start, { day: 'numeric', month: 'short' }))}</b><br>${w.sessions} session${w.sessions === 1 ? '' : 's'} · ${fmtInt(w.load)} kg`;
+    return `<g class="wk" data-tip="${esc(tip)}"><rect class="track" x="${BX}" y="${cy + 5}" width="${BW}" height="${C - 10}" rx="4"/>`
+      + (len ? `<rect x="${BX}" y="${cy + 5}" width="${len.toFixed(1)}" height="${C - 10}" rx="4" fill="${GRID_RAMP[w.sessions >= 4 ? 3 : w.sessions >= 3 ? 2 : w.sessions >= 2 ? 1 : 0]}"/>` : '')
+      + `<text class="n" x="${W}" y="${cy + C - 5}" text-anchor="end">${w.sessions ? w.sessions + '×' : '–'}</text></g>`;
+  }).join('');
+  const labels = ['m', 't', 'w', 't', 'f', 's', 's'].map((l, c) => `<text x="${L + c * (C + G) + C / 2}" y="${T - 5}" text-anchor="middle">${l}</text>`).join('')
+    + `<text x="${BX}" y="${T - 5}">load / week</text>`;
+  const H = T + rows * (C + G);
   // workouts this week (Mon–Sun)
   const now = new Date(t + 'T12:00:00'), mon = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7));
   const week = [...days.keys()].filter(d => d >= mon && d <= t).length;
@@ -981,7 +992,7 @@ function yearGrid() {
       <span class="mono"><b>${days.size}</b> <span class="muted">training day${days.size === 1 ? '' : 's'} in ${y}</span></span>
       <button class="btn ghost small" data-act="gridYear" data-n="1" aria-label="next year" ${y >= thisYear ? 'disabled' : ''}>›</button>
     </div>
-    <div class="year-scroll"><svg class="year" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="training days in ${y}">${months}${labels}${rects}</svg></div>
+    <svg class="year" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="training days in ${y}">${months}${labels}${rects}${bars}</svg>
     <div class="row between meta" style="margin:8px 0 0">
       <span>${y === thisYear ? `this week ${week} · ` : ''}${pct}% of days · longest run ${best}d</span>
       <span class="year-legend">less ${['var(--bg-code)', ...GRID_RAMP].map(c => `<i style="background:${c}"></i>`).join('')} more</span>
